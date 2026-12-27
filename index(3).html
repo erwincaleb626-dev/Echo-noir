@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Echo Noir</title><style>
+*{box-sizing:border-box}body{margin:0;background:#090716;color:#fff;font-family:Arial;text-align:center}
+h2{color:#c69aff}canvas{width:100%;max-width:850px;border:2px solid #9b65ff;touch-action:none}
+.controls{display:flex;gap:7px;margin:12px 5px}button{flex:1;padding:17px 4px;background:#39235f;color:white;border:2px solid #b58cff;border-radius:12px;touch-action:none;font-weight:bold}
+</style></head><body><h2>ECHO NOIR</h2><p>Damien Blackwell | Prototype 0.1</p>
+<canvas id="game" width="800" height="400"></canvas><div class="controls">
+<button data-key="left">◀</button><button data-key="right">▶</button><button data-key="jump">JUMP</button><button data-key="fire">FIRE</button></div>
+<p id="status">Defeat the enemy!</p><script>
+const c=document.getElementById('game'),ctx=c.getContext('2d'),keys={};
+const hero={x:55,y:272,w:28,h:48,vy:0,ground:true,face:1},enemy={x:620,y:285,w:35,h:35,hp:3};
+let shots=[],lastShot=-1000;
+document.querySelectorAll('button').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,()=>keys[k]=false))});
+document.addEventListener('keydown',e=>{let m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',Space:'jump',KeyF:'fire'};if(m[e.code]){e.preventDefault();keys[m[e.code]]=true}});
+document.addEventListener('keyup',e=>{let m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',Space:'jump',KeyF:'fire'};if(m[e.code])keys[m[e.code]]=false});
+function update(t){let speed=0;if(keys.left){speed=-4;hero.face=-1}if(keys.right){speed=4;hero.face=1}
+if(keys.jump&&hero.ground){hero.vy=-12;hero.ground=false}hero.vy+=.6;hero.x=Math.max(0,Math.min(772,hero.x+speed));hero.y+=hero.vy;
+if(hero.y+hero.h>=320){hero.y=272;hero.vy=0;hero.ground=true}
+if(keys.fire&&t-lastShot>250){shots.push({x:hero.x+14,y:hero.y+20,v:hero.face*9});lastShot=t}
+shots=shots.filter(s=>{s.x+=s.v;if(s.x<0||s.x>800)return false;if(enemy.hp>0&&s.x>enemy.x&&s.x<enemy.x+enemy.w&&s.y>enemy.y&&s.y<enemy.y+enemy.h){enemy.hp--;if(enemy.hp===0)document.getElementById('status').textContent='VICTORY! Enemy defeated!';return false}return true})}
+function draw(){ctx.fillStyle='#17112d';ctx.fillRect(0,0,800,400);ctx.fillStyle='#282044';for(let i=0;i<800;i+=90)ctx.fillRect(i,140+(i%3)*30,55,180);
+ctx.fillStyle='#44315d';ctx.fillRect(0,320,800,80);ctx.fillStyle='#c8a34e';ctx.fillRect(0,320,800,5);
+ctx.fillStyle='#241633';ctx.fillRect(hero.x,hero.y,hero.w,hero.h);ctx.fillStyle='#853eff';ctx.fillRect(hero.x+4,hero.y+14,20,23);ctx.fillStyle='#d6a843';ctx.fillRect(hero.x+4,hero.y+4,20,7);
+ctx.fillStyle='white';ctx.fillRect(hero.x+(hero.face===1?18:5),hero.y+9,5,3);ctx.fillStyle='#ad74ff';ctx.fillRect(hero.x+(hero.face===1?25:-8),hero.y+22,12,8);
+ctx.fillStyle='#00f5ff';shots.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,6,0,Math.PI*2);ctx.fill()});
+if(enemy.hp>0){ctx.fillStyle='#b12e55';ctx.fillRect(enemy.x,enemy.y,enemy.w,enemy.h);ctx.fillStyle='#ffdf52';ctx.fillRect(enemy.x+6,enemy.y+8,8,5);ctx.fillRect(enemy.x+22,enemy.y+8,8,5)}
+ctx.fillStyle='white';ctx.font='18px Arial';ctx.fillText('ECHO NOIR',15,28);if(enemy.hp===0)ctx.fillText('MISSION COMPLETE!',300,100)}
+function loop(t){update(t);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script></body></html>
